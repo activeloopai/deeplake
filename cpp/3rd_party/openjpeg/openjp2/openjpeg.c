@@ -902,9 +902,21 @@ OPJ_BOOL OPJ_CALLCONV opj_set_MCT(opj_cparameters_t *parameters,
                                   OPJ_FLOAT32 * pEncodingMatrix,
                                   OPJ_INT32 * p_dc_shift, OPJ_UINT32 pNbComp)
 {
-    OPJ_UINT32 l_matrix_size = pNbComp * pNbComp * (OPJ_UINT32)sizeof(OPJ_FLOAT32);
-    OPJ_UINT32 l_dc_shift_size = pNbComp * (OPJ_UINT32)sizeof(OPJ_INT32);
-    OPJ_UINT32 l_mct_total_size = l_matrix_size + l_dc_shift_size;
+    OPJ_UINT32 l_matrix_size;
+    OPJ_UINT32 l_dc_shift_size;
+    OPJ_UINT32 l_mct_total_size;
+
+    /* Reject component counts for which pNbComp * pNbComp * sizeof(OPJ_FLOAT32)
+     * would overflow the 32-bit size computations below. 16384 is the same
+     * upper bound already enforced by the J2K decoder and the JP2 encoder. */
+    if (parameters == 00 || pEncodingMatrix == 00 || p_dc_shift == 00 ||
+            pNbComp == 0 || pNbComp > 16384) {
+        return OPJ_FALSE;
+    }
+
+    l_matrix_size = pNbComp * pNbComp * (OPJ_UINT32)sizeof(OPJ_FLOAT32);
+    l_dc_shift_size = pNbComp * (OPJ_UINT32)sizeof(OPJ_INT32);
+    l_mct_total_size = l_matrix_size + l_dc_shift_size;
 
     /* add MCT capability */
     if (OPJ_IS_PART2(parameters->rsiz)) {
