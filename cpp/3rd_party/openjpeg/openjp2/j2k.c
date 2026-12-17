@@ -7504,6 +7504,13 @@ OPJ_BOOL opj_j2k_setup_encoder(opj_j2k_t *p_j2k,
         return OPJ_FALSE;
     }
 
+    if (image->numcomps == 0 || image->numcomps > 16384) {
+        opj_event_msg(p_manager, EVT_ERROR,
+                      "Invalid number of components: %u (must be in range [1,16384])\n",
+                      image->numcomps);
+        return OPJ_FALSE;
+    }
+
     if ((parameters->numresolution <= 0) ||
             (parameters->numresolution > OPJ_J2K_MAXRLVLS)) {
         opj_event_msg(p_manager, EVT_ERROR,
@@ -8406,6 +8413,13 @@ OPJ_BOOL opj_j2k_setup_mct_encoding(opj_tcp_t * p_tcp, opj_image_t * p_image)
 
     if (p_tcp->mct != 2) {
         return OPJ_TRUE;
+    }
+
+    /* numcomps * numcomps * MCT_ELEMENT_SIZE must not overflow the 32-bit
+     * l_nb_elem / l_mct_size computations below. 16384 is the same upper
+     * bound enforced by the J2K decoder and the JP2 encoder. */
+    if (p_image == 00 || p_image->numcomps == 0 || p_image->numcomps > 16384) {
+        return OPJ_FALSE;
     }
 
     if (p_tcp->m_mct_decoding_matrix) {

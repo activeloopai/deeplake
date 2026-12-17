@@ -7637,6 +7637,38 @@ static int TIFFFetchNormalTag(TIFF *tif, TIFFDirEntry *dp, int recover)
 }
 
 /*
+ * Parse a non-negative decimal integer from an environment variable.
+ * Returns default_value for NULL, empty, malformed, negative, or
+ * out-of-range strings.
+ */
+static uint32_t TIFFParseStrileArrayMaxResizeCount(const char *str,
+        uint32_t default_value, uint32_t max_value)
+{
+    uint32_t val = 0;
+
+    if (str == NULL)
+        return default_value;
+    while (*str == ' ' || *str == '\t' || *str == '\n' || *str == '\v' ||
+            *str == '\f' || *str == '\r')
+        str++;
+    if (*str == '+')
+        str++;
+    if (*str < '0' || *str > '9')
+        return default_value;
+    do
+    {
+        const uint32_t digit = (uint32_t)(*str - '0');
+        if (digit > max_value || val > (max_value - digit) / 10)
+            return default_value;
+        val = val * 10 + digit;
+        str++;
+    } while (*str >= '0' && *str <= '9');
+    if (*str != '\0')
+        return default_value;
+    return val;
+}
+
+/*
  * Fetch a set of offsets or lengths.
  * While this routine says "strips", in fact it's also used for tiles.
  */
@@ -7661,7 +7693,8 @@ static int TIFFFetchStripThing(TIFF *tif, TIFFDirEntry *dir, uint32_t nstrips,
         const char *pszMax = getenv("LIBTIFF_STRILE_ARRAY_MAX_RESIZE_COUNT");
         uint32_t max_nstrips = 1000000;
         if (pszMax)
-            max_nstrips = (uint32_t)atoi(pszMax);
+            max_nstrips = TIFFParseStrileArrayMaxResizeCount(pszMax, 1000000,
+                         UINT32_MAX);
         TIFFReadDirEntryOutputErr(tif, TIFFReadDirEntryErrCount, module,
                                   fip ? fip->field_name : "unknown tagname",
                                   (nstrips <= max_nstrips));
